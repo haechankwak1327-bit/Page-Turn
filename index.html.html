@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PageTurn — Digital Library</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+    :root{
+      --navy:#1C2B3A;--navy2:#243548;
+      --cream:#F5F0E8;--light:#FAF7F2;
+      --gold:#C9973A;--gold2:#DBA94A;
+      --rust:#B85C38;--sage:#5C8063;
+      --border:#DDD5C4;--muted:#7A7265;--text:#2E2E2E;
+    }
+    html{scroll-behavior:smooth;}
+    body{font-family:'DM Sans',sans-serif;background:var(--light);color:var(--text);min-height:100vh;}
+
+    /* PAGE TRANSITIONS */
+    .page{display:none;}
+    .page.active{display:block;animation:fadeIn 0.3s ease;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+    /* NAV */
+    nav{position:sticky;top:0;z-index:200;background:var(--navy);display:flex;align-items:center;justify-content:space-between;padding:0 40px;height:64px;box-shadow:0 2px 24px rgba(0,0,0,0.22);}
+    .nav-logo{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--cream);display:flex;align-items:center;gap:10px;cursor:pointer;}
+    .logo-mark{width:28px;height:28px;background:var(--gold);border-radius:4px 12px 4px 12px;display:inline-block;flex-shrink:0;}
+    .nav-links{display:flex;gap:6px;align-items:center;}
+    .nav-link{color:#9BB0C0;text-decoration:none;font-size:14px;font-weight:400;padding:8px 18px;border-radius:6px;transition:all 0.2s;cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;}
+    .nav-link:hover{color:var(--cream);background:rgba(255,255,255,0.07);}
+    .nav-link.active{color:var(--navy);background:var(--gold);font-weight:500;}
+    .nav-rl-btn{display:flex;align-items:center;gap:6px;color:var(--cream);font-size:13px;font-weight:500;padding:7px 16px;border-radius:6px;border:1px solid rgba(255,255,255,0.15);transition:all 0.2s;cursor:pointer;background:none;font-family:'DM Sans',sans-serif;}
+    .nav-rl-btn:hover{background:rgba(255,255,255,0.08);}
+    .rl-count{background:var(--gold);color:var(--navy);font-size:11px;font-weight:700;width:18px;height:18px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;}
+
+    /* HERO */
+    .hero{background:var(--navy);padding:72px 40px 60px;position:relative;overflow:hidden;}
+    .hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 75% 40%, rgba(201,151,58,0.13) 0%, transparent 55%);}
+    .hero::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:36px;background:var(--light);clip-path:ellipse(55% 100% at 50% 100%);}
+    .hero-inner{max-width:1100px;margin:0 auto;position:relative;z-index:1;}
+    .hero-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(201,151,58,0.18);color:var(--gold);font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;padding:5px 14px;border-radius:20px;border:1px solid rgba(201,151,58,0.28);margin-bottom:20px;}
+    .hero h1{font-family:'Playfair Display',serif;font-size:clamp(32px,5vw,54px);font-weight:900;color:var(--cream);line-height:1.1;max-width:560px;margin-bottom:16px;}
+    .hero h1 em{color:var(--gold);font-style:italic;}
+    .hero-sub{color:#8AA3B5;font-size:16px;font-weight:300;max-width:460px;line-height:1.75;margin-bottom:32px;}
+    .hero-btns{display:flex;gap:12px;flex-wrap:wrap;}
+    .btn-hero-primary{display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:var(--navy);font-size:14px;font-weight:600;padding:13px 28px;border-radius:8px;transition:all 0.2s;cursor:pointer;border:none;font-family:'DM Sans',sans-serif;}
+    .btn-hero-primary:hover{background:var(--gold2);transform:translateY(-2px);box-shadow:0 8px 24px rgba(201,151,58,0.38);}
+    .btn-hero-secondary{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,0.08);color:var(--cream);font-size:14px;font-weight:400;padding:13px 28px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);transition:all 0.2s;cursor:pointer;font-family:'DM Sans',sans-serif;}
+    .btn-hero-secondary:hover{background:rgba(255,255,255,0.14);}
+
+    /* STATS */
+    .stats-bar{background:white;border-bottom:1px solid var(--border);}
+    .stats-inner{max-width:1100px;margin:0 auto;display:flex;gap:48px;padding:24px 40px;}
+    .stat-num{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:var(--navy);}
+    .stat-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em;margin-top:2px;}
+
+    /* MAIN */
+    .main{max-width:1100px;margin:0 auto;padding:48px 40px 80px;}
+    .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;padding-bottom:14px;border-bottom:1.5px solid var(--border);}
+    .section-head h2{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:var(--navy);}
+    .link-btn{font-size:13px;color:var(--gold);font-weight:500;cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;padding:0;}
+    .link-btn:hover{text-decoration:underline;}
+
+    /* FEATURED */
+    .featured-wrap{display:grid;grid-template-columns:200px 1fr;gap:36px;background:white;border-radius:16px;border:1px solid var(--border);overflow:hidden;margin-bottom:48px;box-shadow:0 2px 20px rgba(0,0,0,0.06);}
+    .featured-cover{background:var(--navy);display:flex;align-items:center;justify-content:center;padding:28px 20px;position:relative;}
+    .book-spine-featured{border-radius:4px 12px 12px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 12px;box-shadow:-4px 6px 22px rgba(0,0,0,0.42),inset 2px 0 6px rgba(255,255,255,0.08);text-align:center;position:relative;overflow:hidden;width:134px;height:196px;}
+    .book-spine-featured::before,.book-spine::before,.book-spine-lg::before{content:'';position:absolute;left:0;top:0;bottom:0;width:9px;background:rgba(0,0,0,0.2);border-radius:4px 0 0 4px;}
+    .spine-emoji{font-size:30px;margin-bottom:8px;}
+    .spine-title{font-family:'Playfair Display',serif;font-size:12px;font-weight:700;color:white;line-height:1.3;margin-bottom:6px;}
+    .spine-author{font-size:9px;color:rgba(255,255,255,0.65);font-style:italic;}
+    .feat-badge{position:absolute;top:14px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--gold);color:var(--navy);font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:3px 10px;border-radius:10px;}
+    .feat-info{padding:30px 30px 30px 0;display:flex;flex-direction:column;gap:12px;}
+    .tag-row{display:flex;gap:8px;flex-wrap:wrap;}
+    .tag{font-size:11px;font-weight:500;padding:3px 12px;border-radius:20px;}
+    .tag-genre{background:#EEF5EE;color:var(--sage);border:1px solid #C2DCC5;}
+    .tag-age{background:#F0EBE3;color:var(--rust);border:1px solid #DDCFC2;}
+    .tag-pages{background:#EAF0F5;color:var(--navy);border:1px solid #BFD0DC;}
+    .feat-title{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:var(--navy);line-height:1.15;}
+    .feat-author{font-size:13px;color:var(--muted);font-style:italic;}
+    .stars-row{display:flex;align-items:center;gap:8px;}
+    .stars{color:var(--gold);font-size:15px;letter-spacing:2px;}
+    .rating-text{font-size:12px;color:var(--muted);}
+    .paras{display:flex;flex-direction:column;gap:9px;}
+    .paras p{font-size:13px;color:#4A4540;line-height:1.78;font-weight:300;}
+    .paras p strong{color:var(--navy);font-weight:500;}
+    .feat-actions{display:flex;gap:10px;margin-top:4px;flex-wrap:wrap;}
+    .btn-primary{background:var(--navy);color:white;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;padding:11px 22px;border-radius:8px;transition:all 0.2s;}
+    .btn-primary:hover{background:var(--navy2);transform:translateY(-1px);}
+    .btn-outline{background:transparent;color:var(--navy);border:1.5px solid var(--border);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;padding:11px 22px;border-radius:8px;transition:all 0.2s;}
+    .btn-outline:hover{border-color:var(--navy);}
+
+    /* FILTER */
+    .filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px;}
+    .filter-btn{background:white;color:var(--muted);border:1px solid var(--border);font-family:'DM Sans',sans-serif;font-size:12px;font-weight:500;padding:7px 18px;border-radius:20px;cursor:pointer;transition:all 0.18s;}
+    .filter-btn:hover{border-color:var(--navy);color:var(--navy);}
+    .filter-btn.active{background:var(--navy);color:white;border-color:var(--navy);}
+
+    /* BOOK GRID */
+    .book-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:22px;}
+    .book-card{background:white;border-radius:12px;overflow:hidden;border:1px solid var(--border);transition:transform 0.22s,box-shadow 0.22s;cursor:pointer;}
+    .book-card:hover{transform:translateY(-5px);box-shadow:0 16px 40px rgba(0,0,0,0.1);}
+    .book-cover{height:196px;display:flex;align-items:center;justify-content:center;padding:18px;position:relative;background:var(--navy);}
+    .book-spine{border-radius:4px 10px 10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:13px 9px;box-shadow:-3px 4px 14px rgba(0,0,0,0.35),inset 2px 0 5px rgba(255,255,255,0.1);text-align:center;position:relative;overflow:hidden;width:112px;height:162px;}
+    .genre-tag{position:absolute;top:9px;right:9px;background:rgba(201,151,58,0.92);color:#1C2B3A;font-size:8px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:2px 7px;border-radius:10px;}
+    .book-body{padding:13px 15px 15px;}
+    .book-title-sm{font-family:'Playfair Display',serif;font-size:13.5px;font-weight:700;color:var(--navy);margin-bottom:2px;line-height:1.3;}
+    .book-author-sm{font-size:11px;color:var(--muted);font-style:italic;margin-bottom:6px;}
+    .book-stars-sm{color:var(--gold);font-size:11px;letter-spacing:1px;margin-bottom:4px;}
+    .book-desc-sm{font-size:10.5px;color:var(--muted);line-height:1.5;margin-bottom:9px;}
+    .card-actions{display:flex;gap:5px;}
+    .btn-card-primary{flex:1;background:var(--navy);color:white;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:11px;font-weight:500;padding:7px 8px;border-radius:6px;transition:background 0.18s;}
+    .btn-card-primary:hover{background:var(--navy2);}
+    .btn-card-outline{background:transparent;color:var(--navy);border:1px solid var(--border);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:11px;padding:7px 8px;border-radius:6px;transition:all 0.18s;}
+    .btn-card-outline:hover{border-color:var(--navy);}
+
+    /* PAGE HERO (non-home) */
+    .page-hero{background:var(--navy);padding:44px 40px 36px;}
+    .page-hero-inner{max-width:1100px;margin:0 auto;}
+    .breadcrumb{font-size:12px;color:#6A8A9E;margin-bottom:12px;display:flex;align-items:center;gap:6px;}
+    .breadcrumb-link{color:#6A8A9E;cursor:pointer;border:none;background:none;font-family:'DM Sans',sans-serif;font-size:12px;transition:color 0.18s;}
+    .breadcrumb-link:hover{color:var(--cream);}
+    .page-hero h1{font-family:'Playfair Display',serif;font-size:32px;font-weight:700;color:var(--cream);margin-bottom:8px;}
+    .page-hero p{font-size:14px;color:#8AA3B5;font-weight:300;}
+    .controls{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px;}
+    .result-count{font-size:13px;color:var(--muted);}
+
+    /* BOOK DETAIL */
+    .book-detail-wrap{display:grid;grid-template-columns:210px 1fr;gap:44px;background:white;border-radius:16px;border:1px solid var(--border);overflow:hidden;box-shadow:0 2px 24px rgba(0,0,0,0.07);}
+    .book-detail-cover{background:var(--navy);display:flex;align-items:center;justify-content:center;padding:32px 20px;position:relative;}
+    .book-spine-lg{border-radius:5px 12px 12px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 12px;box-shadow:-5px 7px 28px rgba(0,0,0,0.5),inset 2px 0 7px rgba(255,255,255,0.08);text-align:center;position:relative;overflow:hidden;width:146px;height:216px;}
+    .spine-emoji-lg{font-size:34px;margin-bottom:10px;}
+    .genre-pill{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(201,151,58,0.9);color:var(--navy);font-size:9px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:3px 12px;border-radius:12px;white-space:nowrap;}
+    .book-detail-info{padding:34px 34px 34px 0;display:flex;flex-direction:column;gap:14px;}
+    .book-title-lg{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;color:var(--navy);line-height:1.15;}
+    .book-author-lg{font-size:14px;color:var(--muted);font-style:italic;}
+    .section-label{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);padding-bottom:8px;border-bottom:1px solid var(--border);}
+    .detail-paras{display:flex;flex-direction:column;gap:10px;}
+    .detail-paras p{font-size:13.5px;color:#4A4540;line-height:1.8;font-weight:300;}
+    .detail-paras p strong{color:var(--navy);font-weight:500;}
+    .detail-actions{display:flex;gap:10px;padding-top:4px;flex-wrap:wrap;}
+    .more-section{margin-top:40px;}
+    .more-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--navy);margin-bottom:18px;padding-bottom:12px;border-bottom:1.5px solid var(--border);}
+    .more-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;}
+    .more-card{background:white;border-radius:10px;border:1px solid var(--border);padding:14px;cursor:pointer;transition:all 0.2s;}
+    .more-card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,0.08);}
+    .more-emoji{font-size:20px;margin-bottom:5px;}
+    .more-title-sm{font-size:12px;font-weight:600;color:var(--navy);line-height:1.3;}
+    .more-author-sm{font-size:11px;color:var(--muted);font-style:italic;margin-top:2px;}
+
+    /* READING LIST */
+    .rl-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+    .rl-count-lbl{font-size:14px;color:var(--muted);}
+    .btn-clear{background:transparent;color:#C0392B;border:1px solid #F0C0BC;font-family:'DM Sans',sans-serif;font-size:12px;padding:6px 14px;border-radius:6px;cursor:pointer;transition:all 0.18s;}
+    .btn-clear:hover{background:#FFF0EF;}
+    .rl-list{display:flex;flex-direction:column;gap:12px;}
+    .rl-item{background:white;border-radius:12px;border:1px solid var(--border);display:flex;align-items:center;gap:18px;padding:16px 20px;transition:box-shadow 0.2s;}
+    .rl-item:hover{box-shadow:0 4px 16px rgba(0,0,0,0.07);}
+    .rl-emoji{width:44px;height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+    .rl-info{flex:1;}
+    .rl-book-title{font-family:'Playfair Display',serif;font-size:16px;font-weight:700;color:var(--navy);margin-bottom:2px;}
+    .rl-book-author{font-size:12px;color:var(--muted);font-style:italic;}
+    .rl-genre-tag{display:inline-block;font-size:10px;font-weight:500;padding:2px 10px;border-radius:10px;background:#F0F5F0;color:var(--sage);border:1px solid #C2DCC5;margin-top:4px;}
+    .rl-actions{display:flex;gap:8px;}
+    .btn-view{background:var(--navy);color:white;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;padding:8px 16px;border-radius:6px;transition:background 0.18s;}
+    .btn-view:hover{background:var(--navy2);}
+    .btn-remove{background:transparent;color:#aaa;border:1px solid var(--border);cursor:pointer;font-family:'DM Sans',sans-serif;font-size:12px;padding:8px 12px;border-radius:6px;transition:all 0.18s;}
+    .btn-remove:hover{color:#C0392B;border-color:#F0C0BC;}
+    .empty-state{text-align:center;padding:72px 40px;background:white;border-radius:16px;border:1px solid var(--border);}
+    .empty-emoji{font-size:48px;margin-bottom:14px;}
+    .empty-state h2{font-family:'Playfair Display',serif;font-size:22px;color:var(--navy);margin-bottom:8px;}
+    .empty-state p{font-size:14px;color:var(--muted);margin-bottom:22px;}
+
+    /* ABOUT */
+    .about-grid{display:flex;flex-direction:column;gap:24px;}
+    .about-card{background:white;border-radius:16px;border:1px solid var(--border);padding:32px 36px;}
+    .about-card h2{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--navy);margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+    .about-card p{font-size:13.5px;color:#4A4540;line-height:1.8;font-weight:300;margin-bottom:10px;}
+    .about-card p:last-child{margin-bottom:0;}
+    .about-card p strong{color:var(--navy);font-weight:500;}
+    .spec-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-top:4px;}
+    .spec-item{background:var(--light);border-radius:10px;border:1px solid var(--border);padding:14px 16px;}
+    .spec-icon{font-size:18px;margin-bottom:5px;}
+    .spec-label{font-size:10px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--muted);margin-bottom:3px;}
+    .spec-value{font-size:13px;color:var(--navy);font-weight:500;}
+    .tech-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+    .tech-badge{display:flex;align-items:center;gap:5px;background:var(--navy);color:white;font-size:12px;font-weight:500;padding:6px 14px;border-radius:20px;}
+    .cta-card{background:var(--navy);border-radius:16px;padding:36px 40px;text-align:center;}
+    .cta-card h2{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--cream);margin-bottom:10px;}
+    .cta-card p{font-size:14px;color:#8AA3B5;font-weight:300;margin-bottom:22px;}
+
+    /* SEARCH BAR */
+    .search-wrap{position:relative;margin-bottom:20px;}
+    .search-input{width:100%;padding:11px 16px 11px 42px;border:1.5px solid var(--border);border-radius:10px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);background:white;outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
+    .search-input:focus{border-color:var(--navy);box-shadow:0 0 0 3px rgba(28,43,58,0.08);}
+    .search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none;opacity:0.45;}
+    .search-clear{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;font-size:16px;color:#aaa;display:none;padding:2px 4px;}
+    .search-clear.visible{display:block;}
+    .no-results{text-align:center;padding:48px 20px;background:white;border-radius:12px;border:1px solid var(--border);}
+    .no-results p{font-size:14px;color:var(--muted);}
+
+    /* TOAST */
+    #toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--navy);color:white;font-size:13px;font-weight:500;padding:12px 24px;border-radius:30px;box-shadow:0 8px 28px rgba(0,0,0,0.22);transition:transform 0.3s;z-index:9999;pointer-events:none;white-space:nowrap;}
+    #toast.show{transform:translateX(-50%) translateY(0);}
+
+    /* FOOTER */
+    footer{background:var(--navy);color:#7A9AAD;text-align:center;padding:24px 40px;font-size:12px;border-top:1px solid rgba(255,255,255,0.05);}
+    footer strong{color:var(--gold);}
+    .divider{height:1px;background:var(--border);margin:40px 0;}
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo" onclick="go('home')"><span class="logo-mark"></span>PageTurn</div>
+  <div class="nav-links">
+    <button class="nav-link active" id="nav-home" onclick="go('home')">Home</button>
+    <button class="nav-link" id="nav-browse" onclick="go('browse')">Books</button>
+    <button class="nav-rl-btn" onclick="go('readinglist')">📚 Reading List <span class="rl-count" id="nav-count">0</span></button>
+  </div>
+</nav>
+
+<!-- ══════════════════ PAGE: HOME ══════════════════ -->
+<div class="page active" id="page-home">
+  <div class="hero">
+    <div class="hero-inner">
+      <div class="hero-tag">📖 School Digital Library — M2 Design</div>
+      <h1>Find your next<br/><em>favourite book</em></h1>
+      <p class="hero-sub">A student-built digital library designed to help you browse, discover, and keep track of books you love — no more staring at shelves unsure where to start.</p>
+      <div class="hero-btns">
+        <button class="btn-hero-primary" onclick="go('browse')">Browse All Books →</button>
+        <button class="btn-hero-secondary" onclick="go('about')">About Us</button>
+      </div>
+    </div>
+  </div>
+  <div class="stats-bar">
+    <div class="stats-inner">
+      <div class="stat"><div class="stat-num">16+</div><div class="stat-lbl">Books Available</div></div>
+      <div class="stat"><div class="stat-num">7</div><div class="stat-lbl">Genres</div></div>
+      <div class="stat"><div class="stat-num">Free</div><div class="stat-lbl">Always</div></div>
+      <div class="stat"><div class="stat-num">M2</div><div class="stat-lbl">Student Made</div></div>
+    </div>
+  </div>
+  <div class="main">
+    <div class="section-head">
+      <h2>⭐ Featured Book</h2>
+      <button class="link-btn" onclick="go('browse')">See all books →</button>
+    </div>
+    <div class="featured-wrap">
+      <div class="featured-cover" style="background:linear-gradient(145deg,#1C2B3A,#2D4052);">
+        <div class="book-spine-featured" style="background:linear-gradient(160deg,#B85C38,#7A3018);">
+          <div class="spine-emoji">🏝️</div>
+          <div class="spine-title">Lord of the Flies</div>
+          <div class="spine-author">W. Golding</div>
+        </div>
+        <div class="feat-badge">⭐ Featured</div>
+      </div>
+      <div class="feat-info">
+        <div class="tag-row">
+          <span class="tag tag-genre">Fiction</span>
+          <span class="tag tag-age">Ages 13+</span>
+          <span class="tag tag-pages">224 pages</span>
+        </div>
+        <div class="feat-title">Lord of the Flies</div>
+        <div class="feat-author">by William Golding · Published 1954</div>
+        <div class="stars-row"><span class="stars">★★★★★</span><span class="rating-text">4.9 / 5</span></div>
+        <div class="paras">
+          <p><strong>Overview:</strong> A classic novel by Nobel Prize-winning author William Golding about British boys stranded on an island after their plane is shot down during wartime.</p>
+          <p><strong>Setting:</strong> A remote tropical island — beautiful at first, but growing darker as the boys' behaviour deteriorates without adult supervision or civilisation.</p>
+          <p><strong>Characters:</strong> Ralph leads with order; Jack represents unchecked power; Piggy symbolises intellect; Simon represents natural goodness.</p>
+          <p><strong>Plot:</strong> The boys initially organise themselves with rules, but rivalry between Ralph and Jack grows, leading to dangerous factions.</p>
+          <p><strong>Themes:</strong> Civilisation vs. savagery, loss of innocence, the nature of evil, and the dangers of mob mentality.</p>
+          <p><strong>Symbolism:</strong> The conch = democracy. The beast = inner evil. Piggy's glasses = science. The signal fire = hope.</p>
+          <p><strong>Why Read It:</strong> Challenges readers to reflect on human nature, leadership, and what society truly means.</p>
+          <p><strong>Verdict:</strong> Essential reading — will leave you questioning human nature long after the final page.</p>
+        </div>
+        <div class="feat-actions">
+          <button class="btn-primary" onclick="addToList('Lord of the Flies','William Golding','Fiction','🏝️','#B85C38')">＋ Add to Reading List</button>
+          <button class="btn-outline" onclick="openBook('Lord of the Flies')">View Full Page →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-head">
+      <h2>📚 Browse Books</h2>
+      <button class="link-btn" onclick="go('browse')">View all →</button>
+    </div>
+    <div class="filter-bar" id="home-filter-bar">
+      <button class="filter-btn active" onclick="homeFilter('All',this)">All</button>
+      <button class="filter-btn" onclick="homeFilter('Fiction',this)">Fiction</button>
+      <button class="filter-btn" onclick="homeFilter('Science',this)">Science</button>
+      <button class="filter-btn" onclick="homeFilter('Biography',this)">Biography</button>
+      <button class="filter-btn" onclick="homeFilter('History',this)">History</button>
+      <button class="filter-btn" onclick="homeFilter('Fantasy',this)">Fantasy</button>
+      <button class="filter-btn" onclick="homeFilter('Mystery',this)">Mystery</button>
+      <button class="filter-btn" onclick="homeFilter('Self-Help',this)">Self-Help</button>
+    </div>
+    <div class="book-grid" id="home-grid"></div>
+  </div>
+  <footer><strong>PageTurn Digital Library</strong> &nbsp;·&nbsp; Haechan &nbsp;·&nbsp; M2 Design &nbsp;·&nbsp; AY25/26 Q4 &nbsp;·&nbsp; MYP: "Introduction to Web Magic with HTML"</footer>
+</div>
+
+<!-- ══════════════════ PAGE: BROWSE ══════════════════ -->
+<div class="page" id="page-browse">
+  <div class="page-hero">
+    <div class="page-hero-inner">
+      <div class="breadcrumb"><button class="breadcrumb-link" onclick="go('home')">Home</button> › Books</div>
+      <h1>Browse All Books</h1>
+      <p>Explore our full collection — filter by genre and add books to your reading list.</p>
+    </div>
+  </div>
+  <div class="main">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="browse-search" type="text" placeholder="Search by title, author, or keyword..." oninput="browseSearch(this.value)" autocomplete="off"/>
+      <button class="search-clear" id="browse-search-clear" onclick="clearBrowseSearch()">✕</button>
+    </div>
+    <div class="controls">
+      <div class="filter-bar" id="browse-filter-bar">
+        <button class="filter-btn active" onclick="browseFilter('All',this)">All</button>
+        <button class="filter-btn" onclick="browseFilter('Fiction',this)">Fiction</button>
+        <button class="filter-btn" onclick="browseFilter('Science',this)">Science</button>
+        <button class="filter-btn" onclick="browseFilter('Biography',this)">Biography</button>
+        <button class="filter-btn" onclick="browseFilter('History',this)">History</button>
+        <button class="filter-btn" onclick="browseFilter('Fantasy',this)">Fantasy</button>
+        <button class="filter-btn" onclick="browseFilter('Mystery',this)">Mystery</button>
+        <button class="filter-btn" onclick="browseFilter('Self-Help',this)">Self-Help</button>
+      </div>
+      <div class="result-count" id="browse-count">Showing 16 books</div>
+    </div>
+    <div class="book-grid" id="browse-grid"></div>
+  </div>
+  <footer><strong>PageTurn Digital Library</strong> &nbsp;·&nbsp; Haechan &nbsp;·&nbsp; M2 Design &nbsp;·&nbsp; AY25/26 Q4</footer>
+</div>
+
+<!-- ══════════════════ PAGE: BOOK DETAIL ══════════════════ -->
+<div class="page" id="page-book">
+  <div class="page-hero">
+    <div class="page-hero-inner">
+      <div class="breadcrumb">
+        <button class="breadcrumb-link" onclick="go('home')">Home</button> ›
+        <button class="breadcrumb-link" onclick="go('browse')">Books</button> ›
+        <span id="bc-title" style="color:#9BB0C0;"></span>
+      </div>
+      <h1 id="detail-hero-title">Book Detail</h1>
+    </div>
+  </div>
+  <div class="main">
+    <div class="book-detail-wrap" id="book-detail-content"></div>
+    <div class="more-section">
+      <div class="more-title">You might also like</div>
+      <div class="more-grid" id="more-grid"></div>
+    </div>
+  </div>
+  <footer><strong>PageTurn Digital Library</strong> &nbsp;·&nbsp; Haechan &nbsp;·&nbsp; M2 Design &nbsp;·&nbsp; AY25/26 Q4</footer>
+</div>
+
+<!-- ══════════════════ PAGE: READING LIST ══════════════════ -->
+<div class="page" id="page-readinglist">
+  <div class="page-hero">
+    <div class="page-hero-inner">
+      <div class="breadcrumb"><button class="breadcrumb-link" onclick="go('home')">Home</button> › Reading List</div>
+      <h1>📚 My Reading List</h1>
+      <p>Books you've saved — manage and track your personal collection.</p>
+    </div>
+  </div>
+  <div class="main" id="rl-content"></div>
+  <footer><strong>PageTurn Digital Library</strong> &nbsp;·&nbsp; Haechan &nbsp;·&nbsp; M2 Design &nbsp;·&nbsp; AY25/26 Q4</footer>
+</div>
+
+<!-- ══════════════════ PAGE: ABOUT ══════════════════ -->
+<div class="page" id="page-about">
+  <div class="page-hero">
+    <div class="page-hero-inner">
+      <div class="breadcrumb"><button class="breadcrumb-link" onclick="go('home')">Home</button> › About Us</div>
+      <h1>About PageTurn</h1>
+      <p>A student-built digital library designed to make reading more accessible and enjoyable.</p>
+    </div>
+  </div>
+  <div class="main">
+    <div class="about-grid">
+      <div class="about-card">
+        <h2>🎯 Our Goal</h2>
+        <p>PageTurn was created to solve a real problem: many students want to read more but don't know where to start. Our school library has hundreds of great books, but students feel overwhelmed and tend to stick with books they already know.</p>
+        <p>PageTurn makes it easy to <strong>browse books by genre</strong>, read detailed descriptions, and add books to a personal reading list — so every student can confidently choose their next book.</p>
+        <p>Built as part of the <strong>MYP Design Unit: "Introduction to Web Magic with HTML"</strong> — designed to solve a real problem using HTML, CSS, and JavaScript.</p>
+      </div>
+      <div class="about-card">
+        <h2>👤 About the Developer</h2>
+        <div class="spec-grid">
+          <div class="spec-item"><div class="spec-icon">🎓</div><div class="spec-label">Student</div><div class="spec-value">Haechan</div></div>
+          <div class="spec-item"><div class="spec-icon">📚</div><div class="spec-label">Grade</div><div class="spec-value">M2</div></div>
+          <div class="spec-item"><div class="spec-icon">🏫</div><div class="spec-label">Subject</div><div class="spec-value">MYP Design</div></div>
+          <div class="spec-item"><div class="spec-icon">📅</div><div class="spec-label">Year</div><div class="spec-value">AY25/26 Q4</div></div>
+          <div class="spec-item"><div class="spec-icon">📋</div><div class="spec-label">Criterion</div><div class="spec-value">C &amp; D</div></div>
+          <div class="spec-item"><div class="spec-icon">🎯</div><div class="spec-label">Unit</div><div class="spec-value">Web Magic</div></div>
+        </div>
+      </div>
+      <div class="about-card">
+        <h2>🛠️ Technologies Used</h2>
+        <p>This website was built entirely from scratch using core web technologies — every line of code was written by hand, demonstrating 5+ technical skills required for Criterion C.</p>
+        <div class="tech-row">
+          <div class="tech-badge">📄 HTML5</div>
+          <div class="tech-badge">🎨 CSS3</div>
+          <div class="tech-badge">⚡ JavaScript</div>
+          <div class="tech-badge">🔤 Google Fonts</div>
+          <div class="tech-badge">💾 LocalStorage API</div>
+        </div>
+        <p style="margin-top:14px;"><strong>Technical skills:</strong> Semantic HTML structure, CSS variables, JavaScript DOM manipulation, event handling, localStorage for data persistence, responsive grid layouts, CSS animations, and multi-page JS routing.</p>
+      </div>
+      <div class="about-card">
+        <h2>📖 Website Pages</h2>
+        <p><strong>Homepage:</strong> Featured book with 8-paragraph description, filterable book grid, and navigation to all pages.</p>
+        <p><strong>Browse Books Page:</strong> All 8 books in a responsive grid, filterable by genre (Fiction, Science, Biography, History).</p>
+        <p><strong>Book Detail Page:</strong> Full 8-paragraph description for each book, metadata, star ratings, and related books.</p>
+        <p><strong>Reading List Page:</strong> Persistent list using localStorage — view, remove, or clear saved books.</p>
+        <p><strong>About Us Page:</strong> Project information, developer details, and technologies — this page.</p>
+      </div>
+      <div class="cta-card">
+        <h2>Start Reading Today</h2>
+        <p>Browse our collection and find your next favourite book.</p>
+        <button class="btn-hero-primary" onclick="go('browse')">Browse All Books →</button>
+      </div>
+    </div>
+  </div>
+  <footer><strong>PageTurn Digital Library</strong> &nbsp;·&nbsp; Haechan &nbsp;·&nbsp; M2 Design &nbsp;·&nbsp; AY25/26 Q4</footer>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ══ DATA ══
+const BOOKS = [
+  {title:"Lord of the Flies",author:"William Golding",genre:"Fiction",emoji:"🏝️",color:"#B85C38",bg:"linear-gradient(160deg,#B85C38,#7A3018)",stars:5,age:"13+",pages:"224",year:"1954",
+   desc:"Boys stranded on an island descend into savagery without adult supervision.",
+   paras:[
+    {h:"Overview",t:"Lord of the Flies is a classic novel by Nobel Prize-winning author William Golding, first published in 1954. It tells the story of British boys stranded on a deserted island after their plane is shot down during wartime evacuation."},
+    {h:"Setting",t:"A remote tropical island — lush and beautiful at first, but growing darker and more dangerous as the boys' behaviour deteriorates without adult supervision or the structure of civilisation."},
+    {h:"Main Characters",t:"Ralph is elected leader and represents order and fairness. Jack becomes obsessed with power and hunting. Piggy symbolises intellect and reason. Simon represents natural goodness and quiet wisdom."},
+    {h:"Plot",t:"The boys initially organise themselves with rules and a signal fire, but rivalry between Ralph and Jack grows, leading to dangerous factions that threaten everyone's survival on the island."},
+    {h:"Themes",t:"Civilisation versus savagery, loss of innocence, the nature of evil, and the dangers of mob mentality — all explored through a compelling and deeply unsettling narrative."},
+    {h:"Symbolism",t:"The conch shell represents democracy and order. The beast symbolises inner fear and evil. Piggy's glasses represent science and clarity. The signal fire represents hope and connection to civilisation."},
+    {h:"Why Read It",t:"A powerful exploration of human nature that challenges readers to reflect on their own values, leadership, and what it truly means to live in a civilised society."},
+    {h:"Verdict",t:"Essential reading for any student who enjoys thought-provoking stories. Lord of the Flies will leave you questioning human nature long after you finish the final page."}
+   ]},
+  {title:"1984",author:"George Orwell",genre:"Fiction",emoji:"👁️",color:"#2A2A2A",bg:"linear-gradient(160deg,#2A2A2A,#111111)",stars:5,age:"14+",pages:"328",year:"1949",
+   desc:"A chilling vision of a totalitarian future where Big Brother watches your every move.",
+   paras:[
+    {h:"Overview",t:"1984 is George Orwell's dystopian masterpiece, published in 1949. Set in a terrifying future society ruled by a totalitarian government, it remains one of the most influential novels ever written."},
+    {h:"Setting",t:"Airstrip One (formerly Britain), a province of the superstate Oceania. A grey, crumbling world of perpetual war, surveillance cameras, and propaganda — where history is rewritten daily to suit the Party."},
+    {h:"Characters",t:"Winston Smith is a low-ranking Party member who secretly hates the regime and longs for truth and freedom. Julia is his rebellious lover. O'Brien is a mysterious Inner Party member whose true loyalties are terrifyingly unclear."},
+    {h:"Plot",t:"Winston begins a forbidden diary and starts a secret love affair — both acts of rebellion against the Party. His growing resistance leads him deeper into danger and ultimately into the hands of the Thought Police."},
+    {h:"Big Brother",t:"The Party's slogan — 'Big Brother is Watching You' — captures the novel's central horror: a government with total control over language, history, thought, and reality itself."},
+    {h:"Newspeak",t:"The Party is gradually eliminating words from the language — because without words for rebellion or freedom, the thoughts themselves become impossible. Language as a tool of oppression."},
+    {h:"Why Read It",t:"1984 is more relevant today than ever. It makes you think critically about surveillance, propaganda, media, and how governments and corporations shape what we believe is true."},
+    {h:"Verdict",t:"Disturbing, brilliant, and essential. One of the most important books ever written — not because it is comfortable, but because it forces you to think about freedom, power, and truth."}
+   ]},
+  {title:"A Brief History of Time",author:"Stephen Hawking",genre:"Science",emoji:"🌌",color:"#2D5F8A",bg:"linear-gradient(160deg,#2D5F8A,#1A3A5C)",stars:5,age:"14+",pages:"212",year:"1988",
+   desc:"Hawking explains the universe, black holes, and the nature of time.",
+   paras:[
+    {h:"Overview",t:"A Brief History of Time is a landmark popular science book by theoretical physicist Stephen Hawking, written to explain complex ideas about the universe to general readers without advanced mathematics."},
+    {h:"Topics Covered",t:"Hawking covers the Big Bang, black holes, the nature of time, quantum mechanics, and the ongoing search for a unified theory that explains everything in the universe."},
+    {h:"Black Holes",t:"One of the most fascinating sections discusses black holes — regions where gravity is so strong that not even light can escape — and Hawking's groundbreaking radiation theory."},
+    {h:"The Arrow of Time",t:"Hawking explains why time appears to move only forward, exploring the thermodynamic, psychological, and cosmological arrows of time in an accessible and engaging way."},
+    {h:"The Big Bang",t:"The book explains the current scientific understanding of how the universe began approximately 13.8 billion years ago from an incredibly hot and dense single point."},
+    {h:"Unified Theory",t:"Hawking discusses the ongoing search for a 'theory of everything' that would unite quantum mechanics and general relativity to explain all physical phenomena."},
+    {h:"Why Read It",t:"Hawking's ability to explain the most complex ideas in physics in clear, simple language makes this book genuinely exciting for curious students of all backgrounds."},
+    {h:"Verdict",t:"A must-read for any student interested in science and space. Hawking makes you feel like understanding the cosmos is truly within reach for everyone."}
+   ]},
+  {title:"Sapiens",author:"Yuval Noah Harari",genre:"History",emoji:"🏛️",color:"#4A6741",bg:"linear-gradient(160deg,#4A6741,#2C4028)",stars:5,age:"14+",pages:"443",year:"2011",
+   desc:"A sweeping history of humankind from Stone Age to the modern era.",
+   paras:[
+    {h:"Overview",t:"Sapiens: A Brief History of Humankind by Yuval Noah Harari is a sweeping account of how Homo sapiens came to dominate the Earth, from the Stone Age through to the twenty-first century."},
+    {h:"Cognitive Revolution",t:"Around 70,000 years ago, humans developed the ability to think abstractly and cooperate in large groups — the key advantage that set us apart from all other species on Earth."},
+    {h:"Agricultural Revolution",t:"The transition from hunter-gatherer societies to farming is examined critically, with Harari controversially arguing it may have made most people's lives harder, not easier."},
+    {h:"Unified Myths",t:"Large-scale human cooperation is built on shared myths — money, religion, nations, and laws — which exist only because people collectively believe in them."},
+    {h:"Scientific Revolution",t:"The admission of ignorance and embrace of empirical observation from the 16th century enabled an explosion of discovery and eventually modern technology."},
+    {h:"Global Impact",t:"The book examines how European colonialism, capitalism, and industrialisation reshaped human societies and the natural world in profound and often destructive ways."},
+    {h:"Why Read It",t:"Sapiens challenges you to question assumptions about progress, happiness, and what it means to be human — one of the most thought-provoking books of the 21st century."},
+    {h:"Verdict",t:"Brilliant and provocative. Will completely change the way you see human history and modern society. Highly recommended for curious and open-minded readers."}
+   ]},
+  {title:"The Diary of a Young Girl",author:"Anne Frank",genre:"Biography",emoji:"📔",color:"#7A4A6B",bg:"linear-gradient(160deg,#7A4A6B,#4A2842)",stars:5,age:"12+",pages:"283",year:"1947",
+   desc:"Anne Frank's diary written while hiding from Nazis in WWII Amsterdam.",
+   paras:[
+    {h:"Overview",t:"The real diary of Anne Frank, a Jewish teenager who hid with her family in a concealed Amsterdam apartment for over two years during the Nazi occupation of the Netherlands."},
+    {h:"The Context",t:"Between 1942 and 1944, Anne and seven others hid in a secret annex above her father's office, surviving on food smuggled in by trusted helpers while the Holocaust raged outside."},
+    {h:"Anne's Writing",t:"Anne's diary entries are remarkably vivid, thoughtful, and emotionally rich — covering everyday life in hiding, family relationships, dreams, fears, and her emerging identity."},
+    {h:"Themes",t:"Despite fear and confinement, Anne's diary is filled with hope, humour, and belief in human goodness — exploring identity, courage, love, and the resilience of the human spirit."},
+    {h:"Discovery",t:"The family was discovered and arrested in August 1944. Anne was sent to Bergen-Belsen concentration camp, where she died of typhus in February 1945, weeks before liberation."},
+    {h:"Legacy",t:"Anne's father Otto was the only family member to survive. He published her diary in 1947. It has since been translated into more than 70 languages worldwide."},
+    {h:"Why Read It",t:"A deeply moving experience that puts a human face on one of history's darkest chapters and reminds us of the importance of compassion and standing up against injustice."},
+    {h:"Verdict",t:"A profoundly important book that every young person should read. Anne's voice is alive, honest, and unforgettable — a testament to hope in the darkest of circumstances."}
+   ]},
+  {title:"Cosmos",author:"Carl Sagan",genre:"Science",emoji:"🔭",color:"#1A4A6B",bg:"linear-gradient(160deg,#1A4A6B,#0D2A3F)",stars:5,age:"13+",pages:"365",year:"1980",
+   desc:"An awe-inspiring exploration of the universe and our place in it.",
+   paras:[
+    {h:"Overview",t:"Cosmos: A Personal Voyage by Carl Sagan is a companion to the landmark 1980 television series. It explores the universe, the history of science, and humanity's place in the cosmos."},
+    {h:"The Universe",t:"Sagan takes readers on a journey from the smallest subatomic particles to vast galaxy clusters, helping grasp the almost incomprehensible size and age of the universe."},
+    {h:"History of Science",t:"The book traces humanity's quest to understand the cosmos, from ancient Greek astronomers to Kepler, Newton, Einstein, and the space age of the twentieth century."},
+    {h:"The Drake Equation",t:"Sagan discusses the search for extraterrestrial intelligence (SETI) and the Drake Equation, used to estimate the number of communicating civilisations in our galaxy."},
+    {h:"Our Pale Blue Dot",t:"Sagan's famous perspective shift — viewing Earth as a tiny, fragile dot in the vastness of space — powerfully emphasises our smallness and responsibility to protect our planet."},
+    {h:"Science and Society",t:"Throughout the book, Sagan argues passionately for scientific literacy, critical thinking, and balancing human curiosity with wisdom and humility."},
+    {h:"Why Read It",t:"Sagan's prose is poetic and deeply humanistic. Reading Cosmos inspires genuine wonder at the universe and appreciation for the scientific endeavour."},
+    {h:"Verdict",t:"One of the greatest popular science books ever written. Will make you feel small in the best possible way — filling you with awe, curiosity, and love for knowledge."}
+   ]},
+  {title:"To Kill a Mockingbird",author:"Harper Lee",genre:"Fiction",emoji:"🐦",color:"#5C4A2A",bg:"linear-gradient(160deg,#5C4A2A,#352A14)",stars:5,age:"13+",pages:"281",year:"1960",
+   desc:"A powerful story of racial injustice and moral courage in the American South.",
+   paras:[
+    {h:"Overview",t:"A Pulitzer Prize-winning novel by Harper Lee, set in fictional Maycomb, Alabama, during the 1930s. One of the most important American novels ever written."},
+    {h:"Setting",t:"The Deep South during the Great Depression — a society deeply divided by race and class, where inequality and prejudice were embedded in everyday life and institutions."},
+    {h:"Characters",t:"Scout Finch narrates as a young girl. Her father Atticus defends a Black man falsely accused of a crime. Neighbour Boo Radley is mysterious but ultimately kind."},
+    {h:"Plot",t:"At the heart is Atticus's defence of Tom Robinson, unjustly accused of assaulting a white woman. The trial forces Scout and her brother Jem to confront the reality of racism."},
+    {h:"Themes",t:"Racial injustice, moral courage, compassion, loss of innocence, and the importance of standing up for what is right even when it is deeply unpopular."},
+    {h:"Atticus Finch",t:"One of literature's most iconic moral figures — his quiet dignity, fairness, and commitment to justice make him a role model whose example continues to inspire readers worldwide."},
+    {h:"Why Read It",t:"Themes of justice and compassion are as relevant today as when first published. A story that makes you think, feel, and genuinely reflect on the world around you."},
+    {h:"Verdict",t:"A beautifully written and deeply important novel. An absolute must-read — one of the most meaningful books in the English language."}
+   ]},
+  {title:"The Alchemist",author:"Paulo Coelho",genre:"Fiction",emoji:"🌟",color:"#8B6914",bg:"linear-gradient(160deg,#8B6914,#4A3608)",stars:5,age:"12+",pages:"208",year:"1988",
+   desc:"A young shepherd's journey across the desert in search of his personal legend.",
+   paras:[
+    {h:"Overview",t:"The Alchemist by Paulo Coelho is one of the best-selling books in history, translated into over 80 languages. It tells the story of Santiago, a young Andalusian shepherd who dreams of finding treasure near the Egyptian pyramids."},
+    {h:"Setting",t:"The story moves from the rolling hills of Andalusia in Spain, through the bustling markets of Tangier, across the vast Sahara Desert, and finally to the ancient pyramids of Egypt."},
+    {h:"Characters",t:"Santiago is our hero — curious, determined, and open to the signs the universe sends him. Along the way he meets a mysterious king, a crystal merchant, an Englishman searching for alchemy, and the Alchemist himself."},
+    {h:"Plot",t:"Inspired by a recurring dream, Santiago sells his flock of sheep and sets off on a journey to find treasure. But the real journey turns out to be about learning to listen to his heart and read the omens of the world."},
+    {h:"Themes",t:"Following your dreams, the courage required to pursue your Personal Legend, the language of the universe, the importance of living in the present, and the idea that the journey matters more than the destination."},
+    {h:"The Soul of the World",t:"Coelho introduces the concept of the 'Soul of the World' — the idea that when you truly want something, the entire universe conspires to help you achieve it."},
+    {h:"Why Read It",t:"Short, beautiful, and genuinely inspiring. The Alchemist is the kind of book that makes you want to stop making excuses and start pursuing what you actually want from life."},
+    {h:"Verdict",t:"A modern fable that has moved millions of readers around the world. Simple in language but profound in meaning — a book worth reading at any stage of life."}
+   ]},
+  {title:"Educated",author:"Tara Westover",genre:"Biography",emoji:"📖",color:"#5A3060",bg:"linear-gradient(160deg,#5A3060,#2E1830)",stars:5,age:"14+",pages:"352",year:"2018",
+   desc:"A woman who grew up with no formal schooling earns a PhD from Cambridge University.",
+   paras:[
+    {h:"Overview",t:"Educated is Tara Westover's extraordinary memoir about growing up in a survivalist family in the mountains of Idaho, with no access to school or medical care, and her journey to earning a doctorate from Cambridge University."},
+    {h:"Early Life",t:"Westover was born to a family that distrusted the government and modern medicine. She had no birth certificate, never attended school, and spent her childhood working in her father's junkyard and helping her mother make herbal remedies."},
+    {h:"Self-Education",t:"Without any formal teaching, Westover taught herself enough to pass the university entrance exam and gain a place at Brigham Young University — her first experience of formal education at age 17."},
+    {h:"Cambridge",t:"She won a Gates Cambridge Scholarship and went on to earn a PhD in intellectual history — one of the most prestigious academic achievements possible, starting from a position of having never attended a single day of school."},
+    {h:"Family Conflict",t:"The memoir is also a painful account of abuse, manipulation, and the devastating cost of choosing education and truth over family loyalty. Westover's relationship with her family fractures irreparably."},
+    {h:"Memory and Truth",t:"Westover is honest about the unreliability of memory and the difficulty of reconstructing a past when family members remember events very differently. It raises powerful questions about what we know and who decides the truth."},
+    {h:"Why Read It",t:"One of the most remarkable true stories ever written. Westover's journey is humbling, inspiring, and deeply thought-provoking — a reminder of how much we take education and truth for granted."},
+    {h:"Verdict",t:"Unforgettable. Educated is the kind of memoir that changes how you see yourself and the world. Compulsively readable and emotionally powerful from the first page to the last."}
+   ]},
+  {title:"Steve Jobs",author:"Walter Isaacson",genre:"Biography",emoji:"💡",color:"#3A3A3A",bg:"linear-gradient(160deg,#3A3A3A,#1A1A1A)",stars:4,age:"13+",pages:"630",year:"2011",
+   desc:"The biography of Apple's visionary co-founder, told with candid insight.",
+   paras:[
+    {h:"Overview",t:"The authorised biography of Apple's visionary co-founder, written by Walter Isaacson based on over 40 interviews with Jobs himself and his family and colleagues."},
+    {h:"Early Life",t:"Jobs grew up in Silicon Valley in the 1950s and 60s, developing a passion for electronics and design. He co-founded Apple in his parents' garage in 1976 at just 21 years old."},
+    {h:"Apple's Rise",t:"The book traces the creation of revolutionary products including the Macintosh, iMac, iPod, iPhone, and iPad — each transforming its industry and changing how people live."},
+    {h:"Leadership Style",t:"Jobs was known for demanding perfectionism, his ability to focus on what truly mattered, and his belief that technology and the humanities must work together to create great products."},
+    {h:"Pixar",t:"After being ousted from Apple in 1985, Jobs bought what would become Pixar Animation Studios, building it into one of the most successful film studios of all time."},
+    {h:"Legacy",t:"Jobs died in October 2011 after a long battle with pancreatic cancer, leaving behind a company worth trillions and a philosophy of innovation that continues to shape technology."},
+    {h:"Why Read It",t:"A fascinating study of creativity, ambition, and the intersection of technology and art — whether you admire Jobs or question his methods, this biography challenges you to think differently."},
+    {h:"Verdict",t:"A compelling and sometimes uncomfortable read. Steve Jobs' story raises important questions about genius and the price of building something truly great. Highly recommended."}
+   ]},
+  {title:"Harry Potter and the Philosopher's Stone",author:"J.K. Rowling",genre:"Fantasy",emoji:"⚡",color:"#6B2D8B",bg:"linear-gradient(160deg,#6B2D8B,#3D1250)",stars:5,age:"10+",pages:"223",year:"1997",
+   desc:"A boy discovers he's a wizard on his 11th birthday and enters a magical world.",
+   paras:[
+    {h:"Overview",t:"Harry Potter and the Philosopher's Stone is the first novel in J.K. Rowling's beloved seven-book series, introducing readers to the magical world of Hogwarts School of Witchcraft and Wizardry."},
+    {h:"Setting",t:"The story moves between the mundane world of the Dursleys' suburban home and the extraordinary magical world — Diagon Alley, the Hogwarts Express, and the castle of Hogwarts itself."},
+    {h:"Characters",t:"Harry Potter is the orphaned boy who discovers he is famous in the wizarding world. His best friends Hermione Granger and Ron Weasley become his closest allies throughout the series."},
+    {h:"Plot",t:"After Harry discovers he is a wizard on his 11th birthday, he enters Hogwarts and uncovers a mystery involving a stolen magical stone and the dark wizard who murdered his parents."},
+    {h:"Themes",t:"Friendship, bravery, the power of love over evil, the importance of choice over destiny, and standing up against prejudice and cruelty even when it is dangerous to do so."},
+    {h:"World-Building",t:"Rowling creates an extraordinarily detailed magical world with its own history, rules, creatures, and society — a world that feels completely real and endlessly imaginative."},
+    {h:"Why Read It",t:"The perfect gateway into fantasy fiction. Rowling's storytelling is warm, funny, and genuinely exciting — a book that makes readers of all ages feel like magic is possible."},
+    {h:"Verdict",t:"One of the most beloved books ever written. Whether you're reading it for the first time or the fifth, the magic never fades. A timeless classic for all ages."}
+   ]},
+  {title:"The Hobbit",author:"J.R.R. Tolkien",genre:"Fantasy",emoji:"🧙",color:"#5A7A3A",bg:"linear-gradient(160deg,#5A7A3A,#304020)",stars:5,age:"11+",pages:"310",year:"1937",
+   desc:"A reluctant hobbit is swept into an epic quest to reclaim a dragon's treasure.",
+   paras:[
+    {h:"Overview",t:"The Hobbit is J.R.R. Tolkien's beloved prequel to The Lord of the Rings, first published in 1937. It follows Bilbo Baggins, a comfort-loving hobbit dragged into an unexpected adventure."},
+    {h:"Setting",t:"The story takes place in Middle-earth — a richly imagined world of rolling green Shire countryside, dark goblin tunnels, enchanted forests, and the Lonely Mountain where a dragon sleeps atop stolen gold."},
+    {h:"Characters",t:"Bilbo Baggins is our unlikely hero — cautious and home-loving at first, but growing braver with every challenge. Gandalf the wizard guides him. Thorin Oakenshield leads the company of dwarves."},
+    {h:"Plot",t:"Bilbo joins thirteen dwarves and the wizard Gandalf on a quest to reclaim the Lonely Mountain and its treasure from the fearsome dragon Smaug, encountering trolls, goblins, and Gollum along the way."},
+    {h:"Themes",t:"Courage in the face of fear, the unexpected heroism of ordinary people, greed versus wisdom, home versus adventure, and the importance of friendship and loyalty."},
+    {h:"Riddles in the Dark",t:"The chapter where Bilbo encounters Gollum and wins the One Ring through a riddle contest is one of the most iconic scenes in all of fantasy literature."},
+    {h:"Why Read It",t:"Tolkien's world-building is unmatched. The Hobbit is the perfect introduction — shorter and more light-hearted than The Lord of the Rings, but equally magical and memorable."},
+    {h:"Verdict",t:"A truly timeless adventure. The Hobbit captures the spirit of journeying into the unknown and discovering what you're made of. Essential reading for any fantasy lover."}
+   ]},
+  {title:"And Then There Were None",author:"Agatha Christie",genre:"Mystery",emoji:"🔍",color:"#2A3A4A",bg:"linear-gradient(160deg,#2A3A4A,#141E28)",stars:5,age:"13+",pages:"264",year:"1939",
+   desc:"Ten strangers are invited to an island — and one by one, they begin to die.",
+   paras:[
+    {h:"Overview",t:"And Then There Were None is Agatha Christie's masterpiece — the world's best-selling mystery novel of all time, with over 100 million copies sold. A claustrophobic, brilliant thriller."},
+    {h:"Setting",t:"An isolated mansion on Soldier Island off the Devon coast. No boats, no communication, no escape. Ten strangers are trapped together as a storm rages — and a killer walks among them."},
+    {h:"Characters",t:"Ten guests from different walks of life are invited by a mysterious host. Each has a dark secret in their past — a crime they committed but were never punished for."},
+    {h:"Plot",t:"One by one, the guests begin dying in ways that mirror a sinister nursery rhyme posted in each bedroom. With no way off the island, the survivors must figure out who among them is the killer."},
+    {h:"Themes",t:"Guilt and justice, the reliability of memory, the difference between legal innocence and moral guilt, and whether anyone can truly escape the consequences of their actions."},
+    {h:"The Twist",t:"Christie's solution to the mystery is genuinely shocking and brilliantly constructed — one of the most satisfying and unexpected endings in the history of crime fiction."},
+    {h:"Why Read It",t:"The perfect introduction to mystery fiction. Impossible to put down once started — you will be kept guessing right until the final page, and even then you may not see it coming."},
+    {h:"Verdict",t:"A flawless puzzle of a novel. Christie was at the absolute peak of her powers. Required reading for anyone who enjoys clever, suspenseful, brilliantly plotted storytelling."}
+   ]},
+  {title:"Atomic Habits",author:"James Clear",genre:"Self-Help",emoji:"⚛️",color:"#1A5C8A",bg:"linear-gradient(160deg,#1A5C8A,#0D3050)",stars:5,age:"13+",pages:"320",year:"2018",
+   desc:"How tiny changes in your daily habits can lead to remarkable results over time.",
+   paras:[
+    {h:"Overview",t:"Atomic Habits by James Clear is one of the most practical and widely read self-improvement books of the 21st century, offering a proven framework for building good habits and breaking bad ones."},
+    {h:"The Core Idea",t:"Clear argues that improvement is not about dramatic overnight change but about getting 1% better every day. Small, consistent improvements compound into extraordinary results over time."},
+    {h:"The Four Laws",t:"The book's framework — Make it Obvious, Make it Attractive, Make it Easy, Make it Satisfying — provides a simple, memorable system for building any habit you want."},
+    {h:"Identity-Based Habits",t:"One of the book's most powerful ideas: instead of focusing on goals, focus on who you want to become. Habits become automatic when they align with your identity."},
+    {h:"Habit Stacking",t:"Clear introduces 'habit stacking' — linking a new habit to an existing one — as one of the most effective strategies for making new behaviours stick without relying on motivation."},
+    {h:"Environment Design",t:"Your environment shapes your behaviour more than willpower. Clear explains how to redesign your surroundings to make good habits easier and bad habits harder."},
+    {h:"Why Read It",t:"Genuinely life-changing if you apply it. The ideas are backed by science but explained simply and practically — you can start using them the same day you read them."},
+    {h:"Verdict",t:"One of the best practical books ever written. Whether you want to study better, exercise more, or break a bad habit, Atomic Habits gives you the tools to actually make it happen."}
+   ]},
+  {title:"The Giver",author:"Lois Lowry",genre:"Fiction",emoji:"🌈",color:"#3A5A7A",bg:"linear-gradient(160deg,#3A5A7A,#1E3045)",stars:5,age:"11+",pages:"179",year:"1993",
+   desc:"In a seemingly perfect society, a boy discovers the dark truth hidden beneath the surface.",
+   paras:[
+    {h:"Overview",t:"The Giver is a Newbery Medal-winning dystopian novel by Lois Lowry. Set in a seemingly perfect society where pain and conflict have been eliminated, it follows twelve-year-old Jonas."},
+    {h:"Setting",t:"'The Community' — a meticulously controlled society where everything is orderly and safe. People are assigned jobs, families, and even emotions are chemically suppressed. Nothing is left to chance."},
+    {h:"Characters",t:"Jonas is selected for the most unique role in the Community: Receiver of Memory. The Giver — the old man who holds all the memories of the past — becomes his teacher and guide."},
+    {h:"Plot",t:"As Jonas receives memories of colour, music, snow, and love — but also war and pain — he begins to understand what his society has sacrificed to achieve its false perfection."},
+    {h:"Themes",t:"Freedom versus safety, the value of memory and emotion, individual choice versus collective control, and what makes life meaningful even when it includes suffering."},
+    {h:"The Twist",t:"Jonas's growing understanding of what 'release' really means in his society is one of the most quietly devastating moments in young adult literature."},
+    {h:"Why Read It",t:"Short but deeply powerful. The Giver raises questions that stay with you — about society, freedom, and what we would be willing to give up for security and peace."},
+    {h:"Verdict",t:"A beautifully simple story with a profound message. One of the most important books written for young readers. Will spark conversation and reflection long after the final page."}
+   ]},
+  {title:"Sherlock Holmes: A Study in Scarlet",author:"Arthur Conan Doyle",genre:"Mystery",emoji:"🕵️",color:"#4A3020",bg:"linear-gradient(160deg,#4A3020,#28180C)",stars:5,age:"12+",pages:"188",year:"1887",
+   desc:"The very first adventure of the world's greatest detective, Sherlock Holmes.",
+   paras:[
+    {h:"Overview",t:"A Study in Scarlet is the novel that introduced the world to Sherlock Holmes and Dr. Watson, first published in 1887. It remains one of the most influential detective stories ever written."},
+    {h:"Setting",t:"Victorian London — foggy Baker Street, gritty crime scenes across the city — and a dramatic flashback to the wild deserts of Utah in the American West, creating a striking contrast."},
+    {h:"Characters",t:"Sherlock Holmes is the world's only consulting detective — brilliant, eccentric, and observant beyond belief. Dr. John Watson is his loyal companion and narrator, grounding Holmes's genius in humanity."},
+    {h:"Plot",t:"A man is found dead in an abandoned house, no marks on his body. Holmes is called in and immediately identifies it as murder — beginning an investigation that spans two continents."},
+    {h:"Holmes's Method",t:"'When you have eliminated the impossible, whatever remains, however improbable, must be the truth.' Holmes's method of deduction is on full display from his very first appearance."},
+    {h:"The Flash-Back",t:"The novel splits dramatically into two sections — the second being a complete change of setting that reveals the motive behind the crime in a sweeping, unexpected narrative twist."},
+    {h:"Why Read It",t:"The original and still one of the best. Watching Holmes's mind work for the first time is genuinely thrilling — and understanding how detective fiction was invented here makes it essential reading."},
+    {h:"Verdict",t:"A landmark of literature. Compact, clever, and endlessly entertaining. The perfect starting point for anyone wanting to explore the adventures of the world's most famous fictional detective."}
+   ]},
+  {title:"Thinking, Fast and Slow",author:"Daniel Kahneman",genre:"Self-Help",emoji:"🧠",color:"#2D4A5A",bg:"linear-gradient(160deg,#2D4A5A,#162430)",stars:4,age:"15+",pages:"499",year:"2011",
+   desc:"How two systems of thinking shape the decisions we make every day.",
+   paras:[
+    {h:"Overview",t:"Thinking, Fast and Slow by Nobel Prize-winning psychologist Daniel Kahneman explores the two systems of thinking that drive human judgment and decision-making."},
+    {h:"System 1 vs System 2",t:"System 1 is fast, instinctive, and emotional. System 2 is slower, more deliberate, and logical. Most of our decisions are made by System 1 — often with surprising consequences."},
+    {h:"Cognitive Biases",t:"Kahneman reveals dozens of mental biases — anchoring, availability heuristic, loss aversion — that cause us to make poor decisions even when we believe we're thinking clearly."},
+    {h:"Prospect Theory",t:"One of Kahneman's most important findings: people feel losses about twice as strongly as equivalent gains. This asymmetry explains much of our irrational financial and social behaviour."},
+    {h:"The Planning Fallacy",t:"We consistently underestimate how long things will take and overestimate how well they'll go — a bias that affects everything from homework deadlines to billion-dollar projects."},
+    {h:"Happiness",t:"Kahneman distinguishes between the 'experiencing self' and the 'remembering self' — with fascinating implications for how we make decisions and evaluate our own lives."},
+    {h:"Why Read It",t:"Understanding your own cognitive biases makes you a sharper thinker and better decision-maker. Genuinely useful knowledge for everyday life and school."},
+    {h:"Verdict",t:"Dense but rewarding. One of the most important books for understanding how your own mind works — and why it so often leads you astray."}
+   ]},
+  {title:"The Hunger Games",author:"Suzanne Collins",genre:"Fiction",emoji:"🏹",color:"#8B2020",bg:"linear-gradient(160deg,#8B2020,#4A1010)",stars:5,age:"12+",pages:"374",year:"2008",
+   desc:"In a dystopian future, a teenage girl volunteers to fight to the death on live television.",
+   paras:[
+    {h:"Overview",t:"The Hunger Games is a gripping dystopian novel by Suzanne Collins, the first in a bestselling trilogy. Set in the ruins of North America, it follows sixteen-year-old Katniss Everdeen in a world of brutal inequality."},
+    {h:"Setting",t:"Panem — a nation divided into twelve impoverished Districts ruled by the wealthy Capitol. Each year, two young people from each District are selected to compete in the Hunger Games, a televised fight to the death."},
+    {h:"Characters",t:"Katniss is resourceful, brave, and fiercely protective of those she loves. Peeta Mellark is her fellow tribute from District 12. Haymitch is their alcoholic mentor who once survived the Games himself."},
+    {h:"Plot",t:"When her younger sister is chosen in the lottery, Katniss volunteers to take her place. Thrust into an arena with twenty-three other tributes, she must use every skill she has just to survive — while the entire nation watches."},
+    {h:"Themes",t:"Survival and sacrifice, the brutal inequality between rich and poor, the power of media and spectacle, government control through fear, and the courage it takes to resist an oppressive system."},
+    {h:"The Arena",t:"The Games are designed not just to kill but to entertain. The Capitol's audience votes to send gifts to their favourite tributes — making popularity and performance just as important as fighting skill."},
+    {h:"Why Read It",t:"Fast-paced, emotionally intense, and impossible to put down. The Hunger Games raises serious questions about power, media, and what people will do to survive — wrapped in a genuinely thrilling story."},
+    {h:"Verdict",t:"One of the best young adult novels ever written. Collins creates a world that feels terrifyingly real and a hero worth rooting for. Read it once and you will immediately want the sequel."}
+   ]},
+];
+
+// ══ STATE ══
+let readingList = JSON.parse(localStorage.getItem('rl')||'[]');
+let currentPage = 'home';
+let currentBook = null;
+
+// ══ NAVIGATION ══
+function go(page, bookTitle){
+  // Hide all pages
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+  // Show target
+  document.getElementById('page-'+page).classList.add('active');
+  currentPage = page;
+  window.scrollTo(0,0);
+  // Nav highlight
+  if(page==='home') document.getElementById('nav-home').classList.add('active');
+  if(page==='browse') document.getElementById('nav-browse').classList.add('active');
+  // Render content
+  if(page==='home') renderHomeGrid('All');
+  if(page==='browse') renderBrowseGrid('All');
+  if(page==='book' && bookTitle){ currentBook=bookTitle; renderBookDetail(bookTitle); }
+  if(page==='readinglist') renderReadingList();
+  updateNavCount();
+}
+
+function openBook(title){ go('book', title); }
+
+// ══ RENDER GRIDS ══
+function renderHomeGrid(filter){
+  const grid = document.getElementById('home-grid');
+  const data = filter==='All' ? BOOKS : BOOKS.filter(b=>b.genre===filter);
+  grid.innerHTML = data.map(b=>bookCardHTML(b)).join('');
+}
+
+function renderBrowseGrid(filter){
+  const grid = document.getElementById('browse-grid');
+  const rc = document.getElementById('browse-count');
+  const data = filter==='All' ? BOOKS : BOOKS.filter(b=>b.genre===filter);
+  rc.textContent = 'Showing '+data.length+' book'+(data.length!==1?'s':'');
+  grid.innerHTML = data.map(b=>bookCardHTML(b)).join('');
+}
+
+function bookCardHTML(b){
+  return `<div class="book-card" onclick="openBook('${b.title.replace(/'/g,"\\'")}')">
+    <div class="book-cover">
+      <div class="book-spine" style="background:${b.bg};">
+        <div class="spine-emoji" style="font-size:24px;margin-bottom:6px;">${b.emoji}</div>
+        <div class="spine-title" style="font-size:10.5px;">${b.title}</div>
+        <div class="spine-author">${b.author}</div>
+      </div>
+      <div class="genre-tag">${b.genre}</div>
+    </div>
+    <div class="book-body">
+      <div class="book-title-sm">${b.title}</div>
+      <div class="book-author-sm">${b.author}</div>
+      <div class="book-stars-sm">${'★'.repeat(b.stars)}${'☆'.repeat(5-b.stars)}</div>
+      <div class="book-desc-sm">${b.desc}</div>
+      <div class="card-actions">
+        <button class="btn-card-primary" onclick="event.stopPropagation();addToList('${b.title.replace(/'/g,"\\'")}','${b.author}','${b.genre}','${b.emoji}','${b.color}')">+ List</button>
+        <button class="btn-card-outline" onclick="event.stopPropagation();openBook('${b.title.replace(/'/g,"\\'")}')">Info</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// ══ BOOK DETAIL ══
+function renderBookDetail(title){
+  const b = BOOKS.find(x=>x.title===title);
+  if(!b) return;
+  document.getElementById('bc-title').textContent = b.title;
+  document.getElementById('detail-hero-title').textContent = b.title;
+  document.getElementById('book-detail-content').innerHTML = `
+    <div class="book-detail-cover" style="background:var(--navy);">
+      <div class="book-spine-lg" style="background:${b.bg};">
+        <div class="spine-emoji-lg">${b.emoji}</div>
+        <div class="spine-title" style="font-size:12px;">${b.title}</div>
+        <div class="spine-author">${b.author}</div>
+      </div>
+      <div class="genre-pill">${b.genre}</div>
+    </div>
+    <div class="book-detail-info">
+      <div class="tag-row">
+        <span class="tag tag-genre">${b.genre}</span>
+        <span class="tag tag-age">Ages ${b.age}</span>
+        <span class="tag tag-pages">${b.pages} pages</span>
+      </div>
+      <div class="book-title-lg">${b.title}</div>
+      <div class="book-author-lg">by ${b.author} · Published ${b.year}</div>
+      <div class="stars-row">
+        <span class="stars">${'★'.repeat(b.stars)}${'☆'.repeat(5-b.stars)}</span>
+        <span class="rating-text">${b.stars}.0 / 5</span>
+      </div>
+      <div class="section-label">About this book</div>
+      <div class="detail-paras">${b.paras.map(p=>`<p><strong>${p.h}:</strong> ${p.t}</p>`).join('')}</div>
+      <div class="detail-actions">
+        <button class="btn-primary" onclick="addToList('${b.title.replace(/'/g,"\\'")}','${b.author}','${b.genre}','${b.emoji}','${b.color}')">＋ Add to Reading List</button>
+        <button class="btn-outline" onclick="go('browse')">← Back to Books</button>
+      </div>
+    </div>`;
+  // More books
+  const others = BOOKS.filter(x=>x.title!==title).slice(0,6);
+  document.getElementById('more-grid').innerHTML = others.map(x=>`
+    <div class="more-card" onclick="openBook('${x.title.replace(/'/g,"\\'")}')">
+      <div class="more-emoji">${x.emoji}</div>
+      <div class="more-title-sm">${x.title}</div>
+      <div class="more-author-sm">${x.author}</div>
+    </div>`).join('');
+}
+
+// ══ READING LIST ══
+function renderReadingList(){
+  const c = document.getElementById('rl-content');
+  if(readingList.length===0){
+    c.innerHTML=`<div class="empty-state"><div class="empty-emoji">📭</div><h2>Your reading list is empty</h2><p>Browse our collection and add books you'd like to read.</p><button class="btn-primary" onclick="go('browse')">Browse Books →</button></div>`;
+    return;
+  }
+  c.innerHTML=`
+    <div class="rl-header">
+      <div class="rl-count-lbl">${readingList.length} book${readingList.length!==1?'s':''} saved</div>
+      <button class="btn-clear" onclick="clearAll()">Clear All</button>
+    </div>
+    <div class="rl-list">
+      ${readingList.map((b,i)=>`
+        <div class="rl-item">
+          <div class="rl-emoji" style="background:${b.color}22;">${b.emoji}</div>
+          <div class="rl-info">
+            <div class="rl-book-title">${b.title}</div>
+            <div class="rl-book-author">${b.author}</div>
+            <span class="rl-genre-tag">${b.genre}</span>
+          </div>
+          <div class="rl-actions">
+            <button class="btn-view" onclick="openBook('${b.title.replace(/'/g,"\\'")}')">View →</button>
+            <button class="btn-remove" onclick="removeFromList(${i})">✕</button>
+          </div>
+        </div>`).join('')}
+    </div>`;
+}
+
+// ══ LIST ACTIONS ══
+function addToList(title,author,genre,emoji,color){
+  if(!readingList.find(b=>b.title===title)){
+    readingList.push({title,author,genre,emoji,color});
+    localStorage.setItem('rl',JSON.stringify(readingList));
+    updateNavCount();
+    showToast('✓ "'+title+'" added to Reading List!');
+  } else { showToast('Already in your Reading List!'); }
+}
+
+function removeFromList(i){
+  const name = readingList[i].title;
+  readingList.splice(i,1);
+  localStorage.setItem('rl',JSON.stringify(readingList));
+  updateNavCount(); renderReadingList();
+  showToast('"'+name+'" removed');
+}
+
+function clearAll(){
+  readingList=[];
+  localStorage.setItem('rl',JSON.stringify(readingList));
+  updateNavCount(); renderReadingList();
+  showToast('Reading List cleared');
+}
+
+// ══ SEARCH ══
+let browseCurrentFilter = 'All';
+function browseSearch(query){
+  const clear = document.getElementById('browse-search-clear');
+  if(clear) clear.classList.toggle('visible', query.length > 0);
+  const q = query.toLowerCase().trim();
+  let data = browseCurrentFilter === 'All' ? BOOKS : BOOKS.filter(b=>b.genre===browseCurrentFilter);
+  if(q) data = data.filter(b=>
+    b.title.toLowerCase().includes(q) ||
+    b.author.toLowerCase().includes(q) ||
+    b.genre.toLowerCase().includes(q) ||
+    b.desc.toLowerCase().includes(q)
+  );
+  const grid = document.getElementById('browse-grid');
+  const rc = document.getElementById('browse-count');
+  rc.textContent = 'Showing ' + data.length + ' book' + (data.length!==1?'s':'');
+  if(data.length === 0){
+    grid.innerHTML = '<div class="no-results"><p>No books found for "'+query+'" — try a different search.</p></div>';
+  } else {
+    grid.innerHTML = data.map(b=>bookCardHTML(b)).join('');
+  }
+}
+function clearBrowseSearch(){
+  const inp = document.getElementById('browse-search');
+  if(inp){ inp.value=''; }
+  document.getElementById('browse-search-clear').classList.remove('visible');
+  renderBrowseGrid(browseCurrentFilter);
+}
+
+// ══ FILTERS ══
+function homeFilter(genre,btn){
+  document.querySelectorAll('#home-filter-bar .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); renderHomeGrid(genre);
+}
+function browseFilter(genre,btn){
+  browseCurrentFilter = genre;
+  document.querySelectorAll('#browse-filter-bar .filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const inp = document.getElementById('browse-search');
+  if(inp && inp.value){ browseSearch(inp.value); } else { renderBrowseGrid(genre); }
+}
+
+// ══ UTILS ══
+function updateNavCount(){
+  const el=document.getElementById('nav-count');
+  if(el) el.textContent=readingList.length;
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+// ══ INIT ══
+document.addEventListener('DOMContentLoaded', function(){
+  renderHomeGrid('All');
+  updateNavCount();
+});
+</script>
+</body>
+</html>
